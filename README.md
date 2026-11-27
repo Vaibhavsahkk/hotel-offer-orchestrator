@@ -49,6 +49,12 @@ npm run start
 
 ---
 
+## Testing with Postman
+
+Import [`postman/Hotel-Offer-Orchestrator.postman_collection.json`](./postman/Hotel-Offer-Orchestrator.postman_collection.json) into Postman, then run the collection in order. No authentication or API key is required. Start the server on port `3100` before testing. The full-search request records its actual cache key and accepts either a live result or an existing cached result. The next identical request must return a cache hit with that same key; the different-guests request must return a distinct key. Running the requests in order ensures the cache-key comparisons use the full-search response from the current run.
+
+---
+
 ## Environment Configuration
 
 Configuration is validated at startup using Zod. Default values allow the application to run out-of-the-box without requiring a `.env` file:
@@ -99,7 +105,7 @@ GET /api/v1/hotels/offers?city=Goa&checkIn=2026-12-20&checkOut=2026-12-22&guests
 | `checkOut` | string  |    No    | Check-out date in `YYYY-MM-DD` format (must be after `checkIn`) |
 | `guests`   | integer |    No    | Number of guests (1–20)                                         |
 
-Any combination of these filters may be supplied, including no filters. `checkIn` and `checkOut` must be supplied together; providing only one returns **400 Bad Request**. Every supplied filter is validated: dates must be valid calendar dates, and `guests` must be between 1 and 20.
+All parameters are optional, including `city`, but `checkIn` and `checkOut` must be supplied together; providing only one returns **400 Bad Request**. Supplied dates must be valid calendar dates, and `guests` must be between 1 and 20. These parameters are passed to the mock providers; they do not filter actual hotel inventory.
 
 The cache key includes only the filters supplied in the request, so different filter combinations do not share a cache entry.
 

@@ -1,0 +1,237 @@
+{
+  "info": {
+    "_postman_id": "4fd08904-0d61-4c62-9a7f-d0c48109fc74",
+    "name": "Hotel Offer Orchestrator",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"returns 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"reports healthy application and Redis\", function () {",
+              "    var body = pm.response.json();",
+              "    pm.expect(body.status).to.eql(\"ok\");",
+              "    pm.expect(body.redis).to.eql(\"ok\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Offers - city filter only",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/hotels/offers?city=Goa"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"single city filter returns 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().data).to.be.an(\"array\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Offers - no filters",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/hotels/offers"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"request without filters returns 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().data).to.be.an(\"array\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Offers - full search",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/hotels/offers?city=Goa&checkIn=2026-12-20&checkOut=2026-12-22&guests=2"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.collectionVariables.unset(\"fullSearchCacheKey\");"]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"full search succeeds and records its cache key\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    var body = pm.response.json();",
+              "    pm.expect(body.meta.source).to.be.oneOf([\"live\", \"cache\"]);",
+              "    pm.expect(body.meta.cacheKey).to.be.a(\"string\");",
+              "    pm.expect(body.meta.cacheKey).to.not.eql(\"\");",
+              "    pm.collectionVariables.set(\"fullSearchCacheKey\", body.meta.cacheKey);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Offers - repeat full search (cache hit)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/hotels/offers?city=Goa&checkIn=2026-12-20&checkOut=2026-12-22&guests=2"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"identical search returns cached results\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    var body = pm.response.json();",
+              "    pm.expect(body.meta.source).to.eql(\"cache\");",
+              "    var baseline = pm.collectionVariables.get(\"fullSearchCacheKey\");",
+              "    pm.expect(baseline, \"Run full search before this request\").to.be.a(\"string\").and.not.empty;",
+              "    pm.expect(body.meta.cacheKey).to.eql(baseline);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Offers - different guests (cache key isolation)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/hotels/offers?city=Goa&checkIn=2026-12-20&checkOut=2026-12-22&guests=3"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"different guests use a distinct cache key\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    var body = pm.response.json();",
+              "    pm.expect(body.meta.source).to.be.oneOf([\"live\", \"cache\"]);",
+              "    pm.expect(body.meta.cacheKey).to.be.a(\"string\");",
+              "    pm.expect(body.meta.cacheKey).to.not.eql(\"\");",
+              "    var baseline = pm.collectionVariables.get(\"fullSearchCacheKey\");",
+              "    pm.expect(baseline, \"Run full search before this request\").to.be.a(\"string\").and.not.empty;",
+              "    pm.expect(body.meta.cacheKey).to.not.eql(baseline);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Offers - invalid calendar date",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/hotels/offers?city=Goa&checkIn=2026-02-31&checkOut=2026-03-02"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"invalid calendar date returns validation error\", function () {",
+              "    pm.response.to.have.status(400);",
+              "    pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Offers - only checkIn, no checkOut",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/hotels/offers?city=Goa&checkIn=2026-12-20"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"checkIn without checkOut returns 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Offers - invalid guests",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/hotels/offers?city=Goa&guests=21"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"guest count above 20 returns 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3100",
+      "type": "string"
+    }
+  ]
+}

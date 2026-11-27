@@ -18,13 +18,26 @@ const isoDate = z
 
 export const searchQuerySchema = z
   .object({
-    city: z.string().trim().min(1).max(100),
-    checkIn: isoDate,
-    checkOut: isoDate,
-    guests: z.coerce.number().int().min(1).max(20),
+    city: z.string().trim().min(1).max(100).optional(),
+    checkIn: isoDate.optional(),
+    checkOut: isoDate.optional(),
+    guests: z.coerce.number().int().min(1).max(20).optional(),
   })
   .superRefine((value, context) => {
-    if (value.checkOut <= value.checkIn) {
+    if ((value.checkIn === undefined) !== (value.checkOut === undefined)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['checkIn'],
+        message: 'checkIn and checkOut must be provided together',
+      });
+      return;
+    }
+
+    if (
+      value.checkIn !== undefined &&
+      value.checkOut !== undefined &&
+      value.checkOut <= value.checkIn
+    ) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['checkOut'],

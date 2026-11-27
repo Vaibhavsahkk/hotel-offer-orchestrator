@@ -91,6 +91,42 @@ describe('HTTP API', () => {
     await app.close();
   });
 
+  it('returns offers when only city is provided', async () => {
+    const app = buildApp(config, { cache: new MemoryOfferCache() });
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/v1/hotels/offers?city=Goa',
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ meta: { source: 'live' } });
+    await app.close();
+  });
+
+  it('returns offers when no query parameters are provided', async () => {
+    const app = buildApp(config, { cache: new MemoryOfferCache() });
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/v1/hotels/offers',
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ meta: { source: 'live' } });
+    await app.close();
+  });
+
+  it('rejects checkIn without checkOut', async () => {
+    const app = buildApp(config, { cache: new MemoryOfferCache() });
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/v1/hotels/offers?city=Goa&checkIn=2026-12-20',
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json().error.code).toBe('VALIDATION_ERROR');
+    await app.close();
+  });
+
   it('returns health status', async () => {
     const app = buildApp(config, { cache: new MemoryOfferCache() });
     const response = await app.inject({ method: 'GET', url: '/health' });

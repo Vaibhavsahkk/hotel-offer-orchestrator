@@ -94,10 +94,14 @@ GET /api/v1/hotels/offers?city=Goa&checkIn=2026-12-20&checkOut=2026-12-22&guests
 
 | Parameter  | Type    | Required | Description                                                     |
 | ---------- | ------- | :------: | --------------------------------------------------------------- |
-| `city`     | string  |   Yes    | City name (1–100 characters, trimmed)                           |
-| `checkIn`  | string  |   Yes    | Check-in date in `YYYY-MM-DD` format (valid calendar date)      |
-| `checkOut` | string  |   Yes    | Check-out date in `YYYY-MM-DD` format (must be after `checkIn`) |
-| `guests`   | integer |   Yes    | Number of guests (1–20)                                         |
+| `city`     | string  |    No    | City name (1–100 characters, trimmed)                           |
+| `checkIn`  | string  |    No    | Check-in date in `YYYY-MM-DD` format (valid calendar date)      |
+| `checkOut` | string  |    No    | Check-out date in `YYYY-MM-DD` format (must be after `checkIn`) |
+| `guests`   | integer |    No    | Number of guests (1–20)                                         |
+
+Any combination of these filters may be supplied, including no filters. `checkIn` and `checkOut` must be supplied together; providing only one returns **400 Bad Request**. Every supplied filter is validated: dates must be valid calendar dates, and `guests` must be between 1 and 20.
+
+The cache key includes only the filters supplied in the request, so different filter combinations do not share a cache entry.
 
 #### Example Response (200 OK)
 
@@ -141,7 +145,7 @@ The mock providers return a fixed set of hotel names and availability. They calc
 
 #### Error Responses
 
-- **400 Bad Request (`VALIDATION_ERROR`)**: Invalid dates, missing parameters, or inverted stay duration.
+- **400 Bad Request (`VALIDATION_ERROR`)**: Invalid supplied filters, only one of `checkIn` and `checkOut` being supplied, or inverted stay duration.
   ```json
   {
     "error": {

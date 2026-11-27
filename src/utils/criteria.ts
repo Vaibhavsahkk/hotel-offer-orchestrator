@@ -2,12 +2,14 @@ import { createHash } from 'node:crypto';
 import type { SearchCriteria } from '../types/domain.js';
 
 export function normalizeCriteria(criteria: SearchCriteria): SearchCriteria {
-  return {
-    city: criteria.city.trim().replace(/\s+/gu, ' '),
-    checkIn: criteria.checkIn,
-    checkOut: criteria.checkOut,
-    guests: criteria.guests,
-  };
+  const normalized: SearchCriteria = {};
+  if (criteria.city !== undefined) {
+    normalized.city = criteria.city.trim().replace(/\s+/gu, ' ');
+  }
+  if (criteria.checkIn !== undefined) normalized.checkIn = criteria.checkIn;
+  if (criteria.checkOut !== undefined) normalized.checkOut = criteria.checkOut;
+  if (criteria.guests !== undefined) normalized.guests = criteria.guests;
+  return normalized;
 }
 
 export function createCacheKey(criteria: SearchCriteria): string {

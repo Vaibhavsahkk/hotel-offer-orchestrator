@@ -1,7 +1,7 @@
 import type { HotelOffer, HotelOfferProvider, SearchCriteria } from '../types/domain.js';
 
-function cityPrice(city: string, base: number): number {
-  const seed = [...city].reduce((sum, character) => sum + character.charCodeAt(0), 0);
+function cityPrice(city: string | undefined, base: number): number {
+  const seed = [...(city ?? '')].reduce((sum, character) => sum + character.charCodeAt(0), 0);
   return base + (seed % 11) * 100;
 }
 

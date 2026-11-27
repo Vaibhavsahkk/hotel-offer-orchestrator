@@ -1,8 +1,8 @@
 export interface SearchCriteria {
-  city: string;
-  checkIn: string;
-  checkOut: string;
-  guests: number;
+  city?: string | undefined;
+  checkIn?: string | undefined;
+  checkOut?: string | undefined;
+  guests?: number | undefined;
 }
 
 export interface HotelOffer {
